@@ -6010,13 +6010,8 @@ fn strip_nested_not_null(type_text: &str) -> String {
     let mut in_backticks = false;
     let mut rest = type_text;
     while let Some(c) = rest.chars().next() {
-        if !in_backticks
-            && depth > 0
-            && rest
-                .get(..NOT_NULL.len())
-                .is_some_and(|prefix| prefix.eq_ignore_ascii_case(NOT_NULL))
-            && matches!(rest[NOT_NULL.len()..].chars().next(), Some(',' | '>' | ' '))
-        {
+        let nested = depth > 0 && !in_backticks;
+        if nested && starts_with_not_null(rest, NOT_NULL) {
             rest = &rest[NOT_NULL.len()..];
             continue;
         }
@@ -6030,6 +6025,15 @@ fn strip_nested_not_null(type_text: &str) -> String {
         rest = &rest[c.len_utf8()..];
     }
     out
+}
+
+/// Whether `rest` starts with `not_null` (any case) followed by `,`, `>` or a space.
+fn starts_with_not_null(rest: &str, not_null: &str) -> bool {
+    let Some(prefix) = rest.get(..not_null.len()) else {
+        return false;
+    };
+    prefix.eq_ignore_ascii_case(not_null)
+        && matches!(rest[not_null.len()..].chars().next(), Some(',' | '>' | ' '))
 }
 
 impl fmt::Debug for AdapterImpl {
