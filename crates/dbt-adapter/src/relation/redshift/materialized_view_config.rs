@@ -271,7 +271,7 @@ impl TryFrom<&DbtModel> for RedshiftMaterializedViewConfig {
     fn try_from(model: &DbtModel) -> Result<Self, Self::Error> {
         let database_name = model.__base_attr__.database.clone();
         let schema_name = model.__base_attr__.schema.clone();
-        let mv_name = model.__common_attr__.name.clone();
+        let mv_name = model.__base_attr__.alias.clone();
 
         let backup = model
             .__adapter_attr__
@@ -631,5 +631,20 @@ mod tests {
             list.contains("The 'dist' config must be a single value"),
             "unexpected error: {list}"
         );
+    }
+
+    /// The materialized view is created under the model's alias, not its name (#17174).
+    #[test]
+    fn redshift_materialized_view_config_uses_alias_for_mv_name() {
+        let mut model = model_with_dist(None);
+        model.__common_attr__.name = "mv_c_model".to_string();
+        model.__base_attr__.database = "dev".to_string();
+        model.__base_attr__.schema = "my_schema".to_string();
+        model.__base_attr__.alias = "mv_c_alias".to_string();
+
+        let config = RedshiftMaterializedViewConfig::try_from(&model)
+            .expect("a materialized view with an alias must build");
+        assert_eq!(config.mv_name, "mv_c_alias");
+        assert_eq!(config.path(), "\"dev\".\"my_schema\".\"mv_c_alias\"");
     }
 }

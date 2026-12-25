@@ -1,0 +1,7 @@
+kind: Fixes
+body: 'Redshift: create materialized views under the model''s alias instead of its name'
+time: 2026-12-24T18:16:56.029227-07:00
+custom:
+    author: neo-bumblebee-ai
+    issue: "17174"
+    project: dbt-core
